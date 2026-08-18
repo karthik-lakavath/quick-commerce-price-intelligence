@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# Quick-commerce price panel — collection config
+# ---------------------------------------------------------------------------
+# Politeness settings are deliberately conservative. Do not raise them.
+# Check each platform's robots.txt and terms before enabling it.
+# ---------------------------------------------------------------------------
+
+run:
+  snapshots_per_day: 2          # set via cron; documented here as intent
+  timezone: "Asia/Kolkata"
+
+politeness:
+  requests_per_minute: 6        # ~1 request every 10s. Slow on purpose.
+  jitter_seconds: [2.0, 6.0]
+  max_retries: 2
+  backoff_seconds: 30
+  respect_robots: true
+  cache_ttl_minutes: 300
+  # PUT YOUR REAL EMAIL HERE before running against a live site.
+  user_agent: "academic-price-research/0.1 (personal study; contact: YOUR_EMAIL)"
+
+platforms:
+  - id: zepto
+    enabled: true              # -> true once a full dry-run looks right
+    base_url: "https://www.zepto.com"
+  - id: blinkit
+    enabled: true              # needs an adapter first
+    base_url: "https://blinkit.com"
+  # Instamart: dropped. Its two-stage location modal never worked reliably,
+  # and two platforms already answer the question the project asks. The adapter
+  # is kept in adapters/instamart.py in case it is ever worth revisiting.
+  - id: instamart
+    enabled: false
+    base_url: "https://instamart.in"
+  - id: mock
+    enabled: false              # synthetic adapter for pipeline testing
+    base_url: "mock://local"
+
+pincodes:
+  # Three areas. The first snapshot showed near-uniform pricing across Chennai
+  # wards, so this is kept deliberately small — the saved requests go to
+  # category breadth instead. Three still lets you TEST the uniformity claim
+  # rather than assume it, which is a reportable finding either way.
+  #
+  # Chosen for geographic spread: Tharamani and Velachery are adjacent (Wards
+  # 180/179); Mandaveli (Ward 126) sits further north, so it is the most likely
+  # to be served by a genuinely different dark store.
+  #
+  # Labels must appear in Zepto's address suggestions, and each must resolve to
+  # a DISTINCT ward — the adapter refuses to collect if two collide.
+  - { code: "600113", city: "Chennai", label: "Tharamani" }
+  - { code: "600042", city: "Chennai", label: "Velachery" }
+  - { code: "600028", city: "Chennai", label: "Mandaveli" }
+
+# 20 categories chosen for contrasting expected elasticity: staples, baby care
+# and pet care should be inelastic; munchies, beverages, ice cream and makeup
+# elastic. That contrast is what makes the eventual elasticity table interesting.
+categories:
+  - { id: fresh_produce,      label: "Fruits & Vegetables" }
+  - { id: dairy_bread_eggs,   label: "Dairy, Bread & Eggs" }
+  - { id: staples_oils,       label: "Atta, Rice, Oil & Dals" }
+  - { id: masala_dryfruits,   label: "Masala & Dry Fruits" }
+  - { id: breakfast_sauces,   label: "Breakfast & Sauces" }
+  - { id: packaged_food,      label: "Packaged Food" }
+  - { id: tea_coffee,         label: "Tea, Coffee & More" }
+  - { id: ice_cream,          label: "Ice Creams" }
+  - { id: frozen_food,        label: "Frozen Food" }
+  - { id: sweet_cravings,     label: "Sweet Cravings" }
+  - { id: beverages,          label: "Cold Drinks & Juices" }
+  - { id: munchies,           label: "Munchies" }
+  - { id: biscuits,           label: "Biscuits" }
+  - { id: baby_care,          label: "Baby Care" }
+  - { id: cleaning,           label: "Cleaning Essentials" }
+  - { id: pet_care,           label: "Pet Care" }
+  - { id: hair_care,          label: "Shampoo & Conditioner" }
+  - { id: makeup_beauty,      label: "Makeup & Beauty" }
+  - { id: home_needs,         label: "Home Needs" }
+  - { id: feminine_hygiene,   label: "Feminine Hygiene" }
+
+storage:
+  raw_dir: "data/raw"           # append-only JSONL, partitioned by date
+  compact_dir: "data/compact"   # output of compact.py
+  log_dir: "logs"
